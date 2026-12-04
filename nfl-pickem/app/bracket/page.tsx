@@ -169,24 +169,69 @@ export default function BracketPage() {
 
   const handleSetSeed = (team: any) => {
     if (!activeSlot) return;
-    
-    const currentTeamInSlot = seeds[activeSlot.conf][activeSlot.seed];
+
+    const conf = activeSlot.conf;
+    const confLower = conf.toLowerCase(); // 'afc' ou 'nfc'
+    const sbSlot = conf === 'AFC' ? 'sb_teamA' : 'sb_teamB';
+    const currentTeamInSlot = seeds[conf][activeSlot.seed];
+
+    // Limpa APENAS os palpites da conferência alterada (nunca encosta na outra)
     if (currentTeamInSlot && currentTeamInSlot.id !== team.id) {
-      setPicks({});
+      setPicks(prev => {
+        const next = { ...prev };
+        delete next[`${confLower}_wc_1`];
+        delete next[`${confLower}_wc_2`];
+        delete next[`${confLower}_wc_3`];
+        delete next[`${confLower}_div_1`];
+        delete next[`${confLower}_div_2`];
+        if (next.sb_winner && next.sb_winner.id === next[sbSlot]?.id) {
+          delete next.sb_winner;
+        }
+        delete next[sbSlot];
+        return next;
+      });
     }
 
     setSeeds(prev => ({
       ...prev,
-      [activeSlot.conf]: {
-        ...prev[activeSlot.conf],
-        [activeSlot.seed]: { ...team, seed: activeSlot.seed, conference: activeSlot.conf }
+      [conf]: {
+        ...prev[conf],
+        [activeSlot.seed]: { ...team, seed: activeSlot.seed, conference: conf }
       }
     }));
     setIsModalOpen(false);
   };
 
   const advanceTeam = (team: Team, nextSlot: string) => {
-    setPicks(prev => ({ ...prev, [nextSlot]: team }));
+    setPicks(prev => {
+      const next = { ...prev, [nextSlot]: team };
+      const oldTeam = prev[nextSlot];
+
+      // Se trocou o vencedor de um slot, limpa apenas os slots futuros DA MESMA conferência onde o time antigo estava
+      if (oldTeam && oldTeam.id !== team.id) {
+        if (nextSlot.startsWith('afc_wc_')) {
+          if (next.afc_div_1?.id === oldTeam.id) delete next.afc_div_1;
+          if (next.afc_div_2?.id === oldTeam.id) delete next.afc_div_2;
+          if (next.sb_teamA?.id === oldTeam.id) delete next.sb_teamA;
+          if (next.sb_winner?.id === oldTeam.id) delete next.sb_winner;
+        } else if (nextSlot.startsWith('nfc_wc_')) {
+          if (next.nfc_div_1?.id === oldTeam.id) delete next.nfc_div_1;
+          if (next.nfc_div_2?.id === oldTeam.id) delete next.nfc_div_2;
+          if (next.sb_teamB?.id === oldTeam.id) delete next.sb_teamB;
+          if (next.sb_winner?.id === oldTeam.id) delete next.sb_winner;
+        } else if (nextSlot.startsWith('afc_div_')) {
+          if (next.sb_teamA?.id === oldTeam.id) delete next.sb_teamA;
+          if (next.sb_winner?.id === oldTeam.id) delete next.sb_winner;
+        } else if (nextSlot.startsWith('nfc_div_')) {
+          if (next.sb_teamB?.id === oldTeam.id) delete next.sb_teamB;
+          if (next.sb_winner?.id === oldTeam.id) delete next.sb_winner;
+        } else if (nextSlot === 'sb_teamA' || nextSlot === 'sb_teamB') {
+          if (next.sb_winner?.id === oldTeam.id) delete next.sb_winner;
+        }
+      }
+
+      return next;
+    });
   };
 
   const confirmReset = async () => {
@@ -218,20 +263,49 @@ export default function BracketPage() {
 
   const handleShare = async () => {
     if (!bracketRef.current) return;
+    const originalSrcs: { img: HTMLImageElement; src: string }[] = [];
+
     try {
-      setIsCapturing(true); 
-      await new Promise(resolve => setTimeout(resolve, 300));
+      setIsCapturing(true);
+      await new Promise(resolve => setTimeout(resolve, 200));
+
+      // Converte todas as imagens externas do bracket em Base64 via proxy para evitar bloqueio de CORS
+      const imgs = Array.from(bracketRef.current.querySelectorAll('img'));
+      await Promise.all(
+        imgs.map(async (img) => {
+          const src = img.getAttribute('src');
+          if (!src || src.startsWith('data:')) return;
+
+          originalSrcs.push({ img, src });
+          try {
+            const fetchUrl = src.startsWith('http')
+              ? `/api/image-proxy?url=${encodeURIComponent(src)}`
+              : src;
+            const res = await fetch(fetchUrl);
+            if (!res.ok) return;
+            const blob = await res.blob();
+            const dataUrl = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(reader.result as string);
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+            img.src = dataUrl;
+          } catch {
+            // Mantém a src original se falhar
+          }
+        })
+      );
+
+      await new Promise(resolve => setTimeout(resolve, 100));
 
       const htmlToImage = await import('html-to-image');
-      const config = { 
-        quality: 1, 
+      const dataUrl = await htmlToImage.toPng(bracketRef.current, {
+        quality: 1,
         backgroundColor: '#050505',
         pixelRatio: 2,
-        cacheBust: true, 
-      };
+      });
 
-      const dataUrl = await htmlToImage.toPng(bracketRef.current, config);
-      
       const blob = await (await fetch(dataUrl)).blob();
       const file = new File([blob], 'blitzpicks-road-to-sb.png', { type: blob.type });
 
@@ -254,6 +328,10 @@ export default function BracketPage() {
       console.error('Failed to capture bracket', err);
       showToast("Error sharing the bracket. Try again.", "error");
     } finally {
+      // Restaura as URLs originais das imagens
+      originalSrcs.forEach(({ img, src }) => {
+        img.src = src;
+      });
       setIsCapturing(false);
     }
   };
