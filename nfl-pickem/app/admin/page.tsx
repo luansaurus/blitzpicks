@@ -8,6 +8,7 @@ import BroadcastBadge from '@/components/ui/BroadcastBadge';
 import { CheckCircle2, XCircle, RefreshCw, Zap } from 'lucide-react';
 import { getBestColor } from '@/lib/color';
 import { AdminSkeleton } from '@/components/ui/skeletons/PageSkeletons';
+import { useScrollToWeek } from '@/hooks/useScrollToWeek';
 
 export default function AdminPage() {
   const [gamesByWeek, setGamesByWeek] = useState<Record<string, any[]>>({});
@@ -17,6 +18,8 @@ export default function AdminPage() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [expandedWeek, setExpandedWeek] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useScrollToWeek(expandedWeek, !loading);
   
   const [toast, setToast] = useState<{ message: string, type: 'success' | 'error' | 'info' } | null>(null);
   const [userColor, setUserColor] = useState(() => {
@@ -254,7 +257,11 @@ export default function AdminPage() {
           {weeks.map(week => {
             const isOpen = expandedWeek === week;
             return (
-              <div key={week} className={`rounded-2xl border overflow-hidden transition-all shadow-lg ${isOpen ? 'bg-black/60 border-white/10 backdrop-blur-xl' : 'border-white/5 bg-black/40 backdrop-blur-md'}`}>
+              <div
+                key={week}
+                id={`week-${week}`}
+                className={`rounded-2xl border overflow-hidden transition-all shadow-lg ${isOpen ? 'bg-black/60 border-white/10 backdrop-blur-xl' : 'border-white/5 bg-black/40 backdrop-blur-md'}`}
+              >
                 <button 
                   onClick={() => setExpandedWeek(isOpen ? null : week)} 
                   className="w-full flex justify-between items-center p-4 sm:p-5 bg-black/80 hover:bg-white/[0.02] transition-colors text-left border-b border-white/5"

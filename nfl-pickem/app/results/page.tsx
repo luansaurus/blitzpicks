@@ -12,6 +12,7 @@ import { Trophy, LayoutGrid, Calendar, BarChart2 } from 'lucide-react';
 import LeagueLeadersViewer from '@/components/scoreboard/LeagueLeadersViewer';
 import { getBestColor } from '@/lib/color';
 import { ResultsSkeleton } from '@/components/ui/skeletons/PageSkeletons';
+import { useScrollToWeek } from '@/hooks/useScrollToWeek';
 
 export default function Results() {
   const [activeTab, setActiveTab] = useState<'schedule' | 'standings' | 'stats'>('schedule');
@@ -31,6 +32,8 @@ export default function Results() {
   const [playoffView, setPlayoffView] = useState<'cards' | 'bracket'>('cards');
   
   const [loading, setLoading] = useState(true);
+
+  useScrollToWeek(currentActiveWeek, !loading && activeTab === 'schedule');
   
   const [userColor, setUserColor] = useState(() => {
     if (typeof window !== 'undefined') return localStorage.getItem('blitz_accent') || '#E31837';
@@ -163,7 +166,7 @@ export default function Results() {
           behavior: 'smooth'
         });
       }
-    }, 150); // O timeout ligeiramente maior garante que a DOM assumiu as novas dimensões
+    }, 150);
   };
 
   if (loading) return <ResultsSkeleton/>;
@@ -288,7 +291,11 @@ export default function Results() {
                     const isFinished = weekGames.length > 0 && weekGames.every(g => g.status === 'finished');
 
                     return (
-                      <div key={week} className={`rounded-2xl border overflow-hidden transition-all shadow-lg ${isSuperBowlWeek && isWeekOpen ? 'border-purple-500/50 shadow-[0_0_30px_rgba(168,85,247,0.2)]' : isWeekOpen ? 'border-white/10 shadow-xl' : 'border-white/5 shadow-sm bg-black/40'}`}>
+                      <div
+                        key={week}
+                        id={`week-${week}`}
+                        className={`rounded-2xl border overflow-hidden transition-all shadow-lg ${isSuperBowlWeek && isWeekOpen ? 'border-purple-500/50 shadow-[0_0_30px_rgba(168,85,247,0.2)]' : isWeekOpen ? 'border-white/10 shadow-xl' : 'border-white/5 shadow-sm bg-black/40'}`}
+                      >
                         <button 
                           onClick={() => setExpandedWeek(isWeekOpen ? null : week)} 
                           className={`w-full flex justify-between items-center p-4 sm:p-5 transition-colors text-left border-b border-transparent ${isSuperBowlWeek ? 'bg-gradient-to-r from-purple-900/40 via-black to-amber-900/40 hover:from-purple-900/60' : 'bg-black/60 hover:bg-white/[0.02]'}`}

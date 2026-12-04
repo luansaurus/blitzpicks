@@ -4,12 +4,15 @@ import React, { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { getPickResult } from '@/lib/scoring';
 import { Circle, Lock, Scale } from 'lucide-react';
+import { useScrollToWeek } from '@/hooks/useScrollToWeek';
 
 export default function SpyLockerRoom({ targetUserId, targetNickname, userColor, gamesByWeek, teamsMap, myGuesses, rules }: any) {
   const [theirGuesses, setTheirGuesses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [spyPhase, setSpyPhase] = useState<'regular' | 'playoffs'>('regular');
   const [expandedWeek, setExpandedWeek] = useState<string | null>(null);
+
+  useScrollToWeek(expandedWeek, !loading, `spy-${targetUserId}`);
   
   const supabase = createClient();
   const playoffNames: Record<string, string> = { 'WC': 'Wild Card', 'DR': 'Divisional', 'CC': 'Conference', 'SB': 'Super Bowl' };
@@ -76,7 +79,11 @@ export default function SpyLockerRoom({ targetUserId, targetNickname, userColor,
                   const weekGames = gamesByWeek[week];
                   
                   return (
-                    <div key={week} className={`rounded-2xl border overflow-hidden transition-all shadow-lg ${isWeekOpen ? 'bg-black/60 border-white/10 backdrop-blur-md' : 'border-white/5 bg-black/40'}`}>
+                    <div
+                      key={week}
+                      id={`spy-${targetUserId}-${week}`}
+                      className={`rounded-2xl border overflow-hidden transition-all shadow-lg ${isWeekOpen ? 'bg-black/60 border-white/10 backdrop-blur-md' : 'border-white/5 bg-black/40'}`}
+                    >
                       <button 
                         onClick={() => setExpandedWeek(isWeekOpen ? null : week)} 
                         className="w-full flex justify-between items-center p-4 sm:p-5 transition-colors text-left border-b border-transparent bg-black/40 hover:bg-white/[0.02]"
