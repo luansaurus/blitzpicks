@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Header from '../../components/layout/header';
 import { createClient } from '../../lib/supabase/client';
-import LoadingScreen from '@/components/ui/LoadingScreen';
 import BroadcastBadge from '@/components/ui/BroadcastBadge';
 import { CheckCircle2, XCircle, RefreshCw, Zap } from 'lucide-react';
 import { getBestColor } from '@/lib/color';
+import { AdminSkeleton } from '@/components/ui/skeletons/PageSkeletons';
 
 export default function AdminPage() {
   const [gamesByWeek, setGamesByWeek] = useState<Record<string, any[]>>({});
@@ -189,7 +189,7 @@ export default function AdminPage() {
     if (e.key === '-' || e.key === 'e' || e.key === '+' || e.key === ',' || e.key === '.') e.preventDefault();
   };
 
-  if (loading) return <LoadingScreen />;
+  if (loading) return <AdminSkeleton/>;
 
   const weeks = Object.keys(gamesByWeek).sort((a, b) => Number(a) - Number(b));
 

@@ -6,11 +6,11 @@ import Header from '../../components/layout/header';
 import UserTeamHero from '../../components/dashboard/UserTeamHero';
 import GameCard from '../../components/scoreboard/GameCard';
 import { createClient } from '@/lib/supabase/client';
-import LoadingScreen from '@/components/ui/LoadingScreen';
 import LeagueHub from '../../components/leagues/LeagueHub';
 import { getPickResult, DEFAULT_RULES } from '@/lib/scoring';
 import { Shirt, Shield, Star, Crown, Trophy, Target, Minimize2, CheckCircle2, XCircle, LineChart } from 'lucide-react';
 import { getBestColor } from '@/lib/color';
+import { DashboardSkeleton } from '@/components/ui/skeletons/PageSkeletons';
 
 export default function Dashboard() {
   const supabase = createClient();
@@ -364,7 +364,7 @@ export default function Dashboard() {
     recordChampionship();
   }, [isSeasonOver, leagueWinner, safeContextLeagueId, games, supabase]);
 
-  if (loading) return <LoadingScreen />;
+  if (loading) return <DashboardSkeleton/>;
 
   const currentWeekGames = games.filter(game => game.week?.toString() === currentWeek.toString());
   const isCurrentUserWinner = leagueWinner?.id === currentUserId;

@@ -7,12 +7,11 @@ import PlayoffLiveView from '../../components/bracket/PlayoffLiveView';
 import GameCard from '../../components/scoreboard/GameCard';
 import TeamStatsViewer from '../../components/scoreboard/TeamStatsViewer'; 
 import { createClient } from '@/lib/supabase/client';
-import LoadingScreen from '@/components/ui/LoadingScreen';
 import { getPlayoffSeeds } from '@/lib/playoffs';
 import { Trophy, LayoutGrid, Calendar, BarChart2 } from 'lucide-react';
 import LeagueLeadersViewer from '@/components/scoreboard/LeagueLeadersViewer';
 import { getBestColor } from '@/lib/color';
-import { PLAYOFF_ORDER, PLAYOFF_NAMES } from '@/lib/constants/playoffs';
+import { ResultsSkeleton } from '@/components/ui/skeletons/PageSkeletons';
 
 export default function Results() {
   const [activeTab, setActiveTab] = useState<'schedule' | 'standings' | 'stats'>('schedule');
@@ -167,7 +166,7 @@ export default function Results() {
     }, 150); // O timeout ligeiramente maior garante que a DOM assumiu as novas dimensões
   };
 
-  if (loading) return <LoadingScreen/>;
+  if (loading) return <ResultsSkeleton/>;
 
   const regularWeeks = Object.keys(gamesByWeek).filter(w => !isNaN(Number(w))).sort((a, b) => Number(a) - Number(b));
   const playoffOrder = ['WC', 'DR', 'CC', 'SB'];

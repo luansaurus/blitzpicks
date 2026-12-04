@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Oswald } from "next/font/google"; // Removemos o Graduate daqui
 import "./globals.css";
-import LoadingProvider from "../components/providers/LoadingProvider";
 import BackToTop from "../components/ui/BackToTop";
 import Footer from "../components/ui/Footer";
 import { Suspense } from "react";
@@ -47,9 +46,7 @@ export default function RootLayout({
           </div>
         }>
           <main className="flex-grow">
-            <LoadingProvider>
               {children}
-            </LoadingProvider>
           </main>
         </Suspense>
 

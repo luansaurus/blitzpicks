@@ -3,13 +3,12 @@
 import React, { useEffect, useState, useRef } from 'react';
 import Header from '../../components/layout/header';
 import { createClient } from '@/lib/supabase/client';
-import LoadingScreen from '@/components/ui/LoadingScreen';
 import { Repeat, Save, Camera, X, AlertTriangle } from 'lucide-react';
-import { PLAYOFF_ORDER, PLAYOFF_NAMES } from '@/lib/constants/playoffs';
 import { getBestColor } from '@/lib/color';
 import { TBD_TEAM } from '@/lib/constants/teams';
 import Spinner from '@/components/ui/Spinner';
 import { CURRENT_SEASON } from '@/lib/config';
+import { BracketSkeleton } from '@/components/ui/skeletons/PageSkeletons';
 
 type Team = { id: string | number; name: string; abbreviation?: string; abbr?: string; logo_url: string; seed: number; conference: string; division: string };
 type ConfSeeds = Record<number, Team | null>;
@@ -377,7 +376,7 @@ export default function BracketPage() {
     );
   };
 
-  if (loading) return <LoadingScreen />;
+  if (loading) return <BracketSkeleton/>;
 
   return (
     <main className="min-h-screen bg-[#050505] text-white font-sans pb-32 relative overflow-hidden">

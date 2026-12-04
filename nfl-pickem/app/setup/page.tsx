@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import LoadingScreen from '@/components/ui/LoadingScreen';
 import { getSafeColor, getIsLight, getLuminance } from '@/lib/color';
 import type { Team } from '../../lib/types';
 import { useProfile } from '@/hooks/useProfile';
 import { useTeamTheme } from '@/hooks/useTeamTheme';
+import { SetupSkeleton } from '@/components/ui/skeletons/PageSkeletons';
 
 export default function SetupPage() {
   const router = useRouter();
@@ -96,7 +96,7 @@ export default function SetupPage() {
     }
   };
 
-  if (loadingProfile || loadingTeams) return <LoadingScreen />;
+  if (loadingProfile || loadingTeams) return <SetupSkeleton/>;
 
   const lumPri = getLuminance(ambientPrimary);
   const lumSec = getLuminance(ambientSecondary);
