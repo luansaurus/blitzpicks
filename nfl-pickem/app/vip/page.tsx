@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Header from '../../components/layout/header';
 import { createClient } from '@/lib/supabase/client';
-import LoadingScreen from '@/components/ui/LoadingScreen';
 import { Calendar, Scale } from 'lucide-react';
 import { calculatePoints, DEFAULT_RULES } from '@/lib/scoring';
 import { PLAYOFF_ORDER, PLAYOFF_NAMES } from '@/lib/constants/playoffs';
+import { VipSkeleton } from '@/components/ui/skeletons/PageSkeletons';
 
 export default function VipArea() {
   const [gamesByWeek, setGamesByWeek] = useState<Record<string, any[]>>({});
@@ -106,7 +106,7 @@ export default function VipArea() {
     loadVipData();
   }, [router, supabase]);
 
-  if (loading) return <LoadingScreen />;
+  if (loading) return <VipSkeleton/>;
 
   // Função separada para renderizar o bloco de cada semana, mantendo o código limpo
   const renderWeekBlock = (week: string) => {

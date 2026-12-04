@@ -7,6 +7,7 @@ import GameCard from '@/components/scoreboard/GameCard';
 import { createClient } from '@/lib/supabase/client';
 import { Calendar, Save, CheckCircle2, XCircle } from 'lucide-react';
 import { PLAYOFF_NAMES, PLAYOFF_ORDER } from '@/lib/constants/playoffs';
+import { useScrollToWeek } from '@/hooks/useScrollToWeek';
 
 interface PicksClientProps {
   currentUserId: string;
@@ -34,6 +35,7 @@ export default function PicksClient({
   );
   
   const [expandedWeek, setExpandedWeek] = useState<string | null>(currentActiveWeek);
+  useScrollToWeek(currentActiveWeek);
   
   // Estado para os palpites não salvos (rascunhos)
   const [draftGuesses, setDraftGuesses] = useState<Record<string, { home_guess: number | null, away_guess: number | null }>>({});
@@ -120,7 +122,12 @@ export default function PicksClient({
     const weekTitle = isPlayoffWeek ? PLAYOFF_NAMES[week] : `Week ${week}`;
 
     return (
-      <div key={week} className="bg-black/60 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden shadow-2xl transition-all">
+      
+<div
+  key={week}
+  id={`week-${week}`}
+  className="scroll-mt-24 bg-black/60 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden shadow-2xl transition-all"
+>
         <button 
           onClick={() => setExpandedWeek(isOpen ? null : week)} 
           className="w-full flex justify-between items-center p-4 sm:p-5 hover:bg-white/[0.03] transition-colors text-left border-b border-transparent relative z-10"

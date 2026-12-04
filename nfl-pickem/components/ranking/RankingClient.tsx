@@ -6,6 +6,7 @@ import SpyLockerRoom from '@/components/scoreboard/SpyLockerRoom';
 import { Calendar, Scale, Trophy, Eye, ChevronUp, Crown, Binoculars, Circle, Lock } from 'lucide-react';
 import { getPickResult } from '@/lib/scoring';
 import { PLAYOFF_ORDER, PLAYOFF_NAMES } from '@/lib/constants/playoffs';
+import { useScrollToWeek } from '@/hooks/useScrollToWeek';
 
 interface RankingClientProps {
   currentUserId: string;
@@ -33,6 +34,8 @@ export default function RankingClient({
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [expandedWeek, setExpandedWeek] = useState<string | null>(currentActiveWeek);
 
+  useScrollToWeek(currentActiveWeek, activeTab === 'spy');
+
   const [userColor, setUserColor] = useState(initialColor);
   const [ambientPrimary, setAmbientPrimary] = useState(initialBg);
   const [ambientSecondary, setAmbientSecondary] = useState(initialSec);
@@ -57,7 +60,11 @@ export default function RankingClient({
     const weekTitle = isPlayoffWeek ? PLAYOFF_NAMES[week] : `Week ${week}`;
 
     return (
-      <div key={week} className="bg-black/60 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden shadow-2xl transition-all">
+      <div
+        key={week}
+        id={`week-${week}`}
+        className="bg-black/60 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden shadow-2xl transition-all"
+      >
         <button 
           onClick={() => setExpandedWeek(isOpen ? null : week)} 
           className="w-full flex justify-between items-center p-4 sm:p-5 hover:bg-white/[0.03] transition-colors text-left border-b border-transparent relative z-10"
