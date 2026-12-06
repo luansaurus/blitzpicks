@@ -14,11 +14,17 @@ export default async function PicksPage() {
   }
 
   // Busca times e jogos usando as queries centralizadas
-  const [teams, games, { data: profile }] = await Promise.all([
+  const [teams, rawGames, { data: profile }] = await Promise.all([
     getTeams(supabase),
     getGames(supabase),
     supabase.from('profiles').select('favorite_team_id').eq('id', session.user.id).single()
   ]);
+
+  // Ordenação determinística por horário e ID para não reordenar jogos no mesmo slot
+  const games = [...(rawGames || [])].sort((a: any, b: any) => {
+    const timeDiff = new Date(a.game_time).getTime() - new Date(b.game_time).getTime();
+    return timeDiff !== 0 ? timeDiff : Number(a.id) - Number(b.id);
+  });
 
   // Busca apenas os palpites deste usuário para a tela de Picks
   const { data: userGuesses } = await supabase

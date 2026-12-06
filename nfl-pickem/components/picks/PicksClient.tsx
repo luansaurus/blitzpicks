@@ -37,14 +37,19 @@ export default function PicksClient({
   const [expandedWeek, setExpandedWeek] = useState<string | null>(currentActiveWeek);
   useScrollToWeek(currentActiveWeek);
   
-  // Estado para os palpites não salvos (rascunhos)
+  // Estado para os palpites não salvos (rascunhos) e palpites já salvos (atualizados otimisticamente)
   const [draftGuesses, setDraftGuesses] = useState<Record<string, { home_guess: number | null, away_guess: number | null }>>({});
+  const [savedGuesses, setSavedGuesses] = useState<any[]>(myGuesses);
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState<{ message: string, type: 'success' | 'error' } | null>(null);
 
   const [userColor, setUserColor] = useState(initialColor);
   const [ambientPrimary, setAmbientPrimary] = useState(initialBg);
   const [ambientSecondary, setAmbientSecondary] = useState(initialSec);
+
+  useEffect(() => {
+    setSavedGuesses(myGuesses);
+  }, [myGuesses]);
 
   useEffect(() => {
     const savedAccent = localStorage.getItem('blitz_accent');
@@ -62,9 +67,9 @@ export default function PicksClient({
   };
 
   const handleScoreChange = (gameId: string, home: number | null, away: number | null) => {
-    const existingGuess = myGuesses.find(g => g.game_id.toString() === gameId);
+    const existingGuess = savedGuesses.find(g => Number(g.game_id) === Number(gameId));
     
-    // Se o valor digitado for igual ao que já está no banco, remove do rascunho
+    // Se o valor digitado for igual ao que já está salvo, remove do rascunho
     if (existingGuess && existingGuess.home_guess === home && existingGuess.away_guess === away) {
       setDraftGuesses(prev => {
         const next = { ...prev };
@@ -82,32 +87,48 @@ export default function PicksClient({
 
   const handleSavePicks = async () => {
     setIsSaving(true);
-    
-    const upserts = Object.entries(draftGuesses).map(([gameId, scores]) => {
-      // Pega o ID existente se for uma atualização
-      const existingId = myGuesses.find(g => g.game_id.toString() === gameId)?.id;
-      
-      const payload: any = {
-        user_id: currentUserId,
-        game_id: parseInt(gameId),
-        home_guess: scores.home_guess,
-        away_guess: scores.away_guess,
-        updated_at: new Date().toISOString()
-      };
-
-      if (existingId) payload.id = existingId;
-      return payload;
-    });
 
     try {
-      const { error } = await supabase.from('guesses').upsert(upserts);
-      if (error) throw error;
-      
+      const picksPayload = Object.entries(draftGuesses)
+        .filter(([, scores]) => scores.home_guess !== null && scores.away_guess !== null)
+        .map(([gameIdStr, scores]) => ({
+          game_id: Number(gameIdStr),
+          home_guess: scores.home_guess as number,
+          away_guess: scores.away_guess as number,
+        }));
+
+      const res = await fetch('/api/picks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ picks: picksPayload }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Sync Failed. Please try again.');
+      }
+
+      setSavedGuesses(prev => {
+        const map = new Map(prev.map(g => [Number(g.game_id), g]));
+        picksPayload.forEach(p => {
+          const existing = map.get(p.game_id);
+          map.set(p.game_id, {
+            ...(existing ?? {}),
+            user_id: currentUserId,
+            game_id: p.game_id,
+            home_guess: p.home_guess,
+            away_guess: p.away_guess,
+          });
+        });
+        return Array.from(map.values());
+      });
+
       setDraftGuesses({});
-      showToast("Picks saved successfully!", "success");
-      router.refresh(); // Atualiza os dados do Server Component
-    } catch (error) {
-      showToast("Sync Failed. Please try again.", "error");
+      showToast('Picks saved successfully!', 'success');
+      router.refresh();
+    } catch (error: any) {
+      console.error('Error saving picks:', error?.message || error);
+      showToast(error?.message || 'Sync Failed. Please try again.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -115,19 +136,21 @@ export default function PicksClient({
 
   const renderWeekBlock = (week: string) => {
     const isOpen = expandedWeek === week;
-    const weekGames = gamesByWeek[week] || [];
+    const weekGames = [...(gamesByWeek[week] || [])].sort((a, b) => {
+      const timeDiff = new Date(a.game_time).getTime() - new Date(b.game_time).getTime();
+      return timeDiff !== 0 ? timeDiff : Number(a.id) - Number(b.id);
+    });
     const isCurrentWeek = week === currentActiveWeek;
     const isFinished = weekGames.length > 0 && weekGames.every(g => g.status === 'finished');
     const isPlayoffWeek = PLAYOFF_ORDER.includes(week);
     const weekTitle = isPlayoffWeek ? PLAYOFF_NAMES[week] : `Week ${week}`;
 
     return (
-      
-<div
-  key={week}
-  id={`week-${week}`}
-  className="scroll-mt-24 bg-black/60 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden shadow-2xl transition-all"
->
+      <div
+        key={week}
+        id={`week-${week}`}
+        className="scroll-mt-24 bg-black/60 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden shadow-2xl transition-all"
+      >
         <button 
           onClick={() => setExpandedWeek(isOpen ? null : week)} 
           className="w-full flex justify-between items-center p-4 sm:p-5 hover:bg-white/[0.03] transition-colors text-left border-b border-transparent relative z-10"
@@ -157,8 +180,7 @@ export default function PicksClient({
                 const homeTeam = teamsMap[game.home_team_id];
                 const awayTeam = teamsMap[game.away_team_id];
                 
-                // Pega o palpite salvo do servidor ou o palpite temporário do draft
-                const savedGuess = myGuesses.find(g => g.game_id === game.id);
+                const savedGuess = savedGuesses.find(g => Number(g.game_id) === Number(game.id));
                 const draft = draftGuesses[game.id.toString()];
                 
                 const displayGuess = draft || savedGuess || null;
